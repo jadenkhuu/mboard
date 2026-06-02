@@ -90,9 +90,14 @@ export default function App() {
 
         {step === 'drop' && (
           <section className="bg-paper rounded-2xl shadow-soft border border-border p-6 md:p-8 space-y-5">
+            {images.length === 0 && (
+              <p className="text-xs text-inkMuted">
+                Drop a handful of brand assets or inspiration images. mboard extracts the palette, vibe, and structure into a bundle ready for a design AI.
+              </p>
+            )}
             <DropZone
-              onAccepted={addImages}
-              onRejected={items => setRejected(prev => [...prev, ...items])}
+              onAccepted={files => { addImages(files); setRejected([]); }}
+              onRejected={items => setRejected(items)}
               currentCount={images.length}
             />
             {images.length > 0 && (

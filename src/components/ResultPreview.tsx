@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from 'react';
 import { saveAs } from 'file-saver';
 import Button from './ui/Button';
 import type { Moodboard } from '../types';
@@ -23,6 +24,16 @@ function isLight(hex: string): boolean {
 export default function ResultPreview({ moodboard, sourceBlobs, failures, onBack, onRestart }: Props) {
   const title = moodboard.brief.length > 60 ? moodboard.brief.slice(0, 60) + '…' : moodboard.brief;
 
+  const imageUrls = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const [filename, blob] of sourceBlobs) {
+      m.set(filename, URL.createObjectURL(blob));
+    }
+    return m;
+  }, [sourceBlobs]);
+
+  useEffect(() => () => { imageUrls.forEach(URL.revokeObjectURL); }, [imageUrls]);
+
   return (
     <div className="bg-paper rounded-2xl shadow-soft border border-border p-6 md:p-8 max-w-3xl w-full">
       <div className="flex items-start justify-between gap-4 mb-6">
@@ -39,17 +50,27 @@ export default function ResultPreview({ moodboard, sourceBlobs, failures, onBack
 
       <section className="mb-6">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-inkLabel mb-3">Sources</h3>
-        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+        <ul className="space-y-2">
           {moodboard.images.map(img => {
-            const src = sourceBlobs.get(img.filename);
-            const url = src ? URL.createObjectURL(src) : '';
+            const url = imageUrls.get(img.filename) ?? '';
             return (
-              <div key={img.filename} className="aspect-square rounded-lg bg-border overflow-hidden">
-                {url && <img src={url} alt={img.label ?? ''} className="w-full h-full object-cover" />}
-              </div>
+              <li key={img.filename} className="flex items-center gap-3 bg-white border border-border rounded-xl p-2">
+                <div className="w-14 h-14 rounded-lg bg-border overflow-hidden flex-shrink-0">
+                  {url && <img src={url} alt={img.label ?? ''} className="w-full h-full object-cover" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-ink truncate">{img.label ?? '(no label)'}</div>
+                  <div className="text-xs text-inkMuted">{img.feel} feel</div>
+                </div>
+                <div className="flex gap-1 flex-shrink-0">
+                  {img.colors.map(c => (
+                    <div key={c} className="w-4 h-4 rounded" style={{ background: c }} title={c} />
+                  ))}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
 
       <section className="mb-6">
