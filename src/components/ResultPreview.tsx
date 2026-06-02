@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { saveAs } from 'file-saver';
 import Button from './ui/Button';
 import type { Moodboard } from '../types';
@@ -25,6 +25,11 @@ function isLight(hex: string): boolean {
 export default function ResultPreview({ moodboard, sourceBlobs, failures, onBack, onRestart }: Props) {
   const title = moodboard.brief.length > 60 ? moodboard.brief.slice(0, 60) + '…' : moodboard.brief;
 
+  // Object URLs for the thumbnails. We deliberately don't pair this with a
+  // revoke-on-cleanup effect: under React 18 StrictMode the cleanup fires
+  // between the double-mount and kills the cached URLs before the second
+  // mount can use them, leaving <img> with dead src values. URLs are
+  // reclaimed when the document unloads, which is fine for this tool.
   const imageUrls = useMemo(() => {
     const m = new Map<string, string>();
     for (const [filename, blob] of sourceBlobs) {
@@ -32,8 +37,6 @@ export default function ResultPreview({ moodboard, sourceBlobs, failures, onBack
     }
     return m;
   }, [sourceBlobs]);
-
-  useEffect(() => () => { imageUrls.forEach(URL.revokeObjectURL); }, [imageUrls]);
 
   return (
     <div className="bg-paper rounded-2xl shadow-soft border border-border p-6 md:p-8 max-w-3xl w-full">
