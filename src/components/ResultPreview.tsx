@@ -1,0 +1,106 @@
+import { saveAs } from 'file-saver';
+import Button from './ui/Button';
+import type { Moodboard } from '../types';
+import { toMarkdown } from '../output/toMarkdown';
+import { toJson } from '../output/toJson';
+import { toZip } from '../output/toZip';
+
+interface Props {
+  moodboard: Moodboard;
+  sourceBlobs: Map<string, Blob>;
+  failures: number;
+  onBack(): void;
+  onRestart(): void;
+}
+
+function isLight(hex: string): boolean {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 140;
+}
+
+export default function ResultPreview({ moodboard, sourceBlobs, failures, onBack, onRestart }: Props) {
+  const title = moodboard.brief.length > 60 ? moodboard.brief.slice(0, 60) + '…' : moodboard.brief;
+
+  return (
+    <div className="bg-paper rounded-2xl shadow-soft border border-border p-6 md:p-8 max-w-3xl w-full">
+      <div className="flex items-start justify-between gap-4 mb-6">
+        <div>
+          <div className="text-xs text-inkMuted mb-1">moodboard.md · ready</div>
+          <h2 className="text-xl font-semibold leading-tight">{title}</h2>
+          <p className="text-xs text-inkMuted mt-1">
+            {moodboard.images.length} image{moodboard.images.length === 1 ? '' : 's'} · {moodboard.palette.all.length} colors
+            {failures > 0 && ` · ${failures} skipped`}
+          </p>
+        </div>
+        <button onClick={onBack} className="text-xs text-inkMuted hover:text-ink">← Edit labels</button>
+      </div>
+
+      <section className="mb-6">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-inkLabel mb-3">Sources</h3>
+        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+          {moodboard.images.map(img => {
+            const src = sourceBlobs.get(img.filename);
+            const url = src ? URL.createObjectURL(src) : '';
+            return (
+              <div key={img.filename} className="aspect-square rounded-lg bg-border overflow-hidden">
+                {url && <img src={url} alt={img.label ?? ''} className="w-full h-full object-cover" />}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mb-6">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-inkLabel mb-3">Palette</h3>
+        <div className="flex gap-1.5">
+          {moodboard.palette.all.map(hex => (
+            <div
+              key={hex}
+              className="flex-1 rounded-xl py-3 text-[10px] font-mono text-center"
+              style={{ background: hex, color: isLight(hex) ? '#2a2118' : '#fef9f3' }}
+            >
+              {hex}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-6 bg-white rounded-xl p-4 border border-border">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-inkLabel mb-2">Vibe</h3>
+        <p className="text-sm text-ink">
+          {capitalize(moodboard.vibe.descriptors.join(', '))}. {capitalize(moodboard.vibe.tone)} tone with {moodboard.vibe.visual_density} visual density and {shapePhrase(moodboard.vibe.shape_language)}.
+        </p>
+      </section>
+
+      <div className="flex flex-col sm:flex-row gap-2">
+        <Button
+          onClick={async () => {
+            const blob = await toZip(moodboard, sourceBlobs);
+            saveAs(blob, 'moodboard.zip');
+          }}
+        >Download .zip</Button>
+        <Button
+          variant="ghost"
+          onClick={() => navigator.clipboard.writeText(toMarkdown(moodboard))}
+        >Copy markdown</Button>
+        <Button
+          variant="ghost"
+          onClick={() => navigator.clipboard.writeText(toJson(moodboard))}
+        >Copy JSON</Button>
+        <Button variant="ghost" onClick={onRestart} className="sm:ml-auto">New moodboard</Button>
+      </div>
+    </div>
+  );
+}
+
+function capitalize(s: string): string {
+  return s.length ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+function shapePhrase(language: Moodboard['vibe']['shape_language']): string {
+  return language === 'organic' ? 'curved shape language'
+    : language === 'geometric' ? 'angular shape language'
+    : 'mixed shape language';
+}
