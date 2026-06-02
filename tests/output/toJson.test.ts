@@ -23,6 +23,7 @@ const fixture: Moodboard = {
   },
   images: [
     {
+      inputId: 'test-1',
       filename: '01-brand-logo.jpg',
       category: 'brand-logo',
       description: 'Primary brand logo, navy wordmark on cream',
@@ -37,8 +38,9 @@ const fixture: Moodboard = {
 };
 
 describe('toJson', () => {
-  it('omits internal fields (rawFingerprint, shape, edgeMapDataUrl)', () => {
+  it('omits internal fields (inputId, rawFingerprint, shape, edgeMapDataUrl)', () => {
     const json = JSON.parse(toJson(fixture));
+    expect(json.images[0]).not.toHaveProperty('inputId');
     expect(json.images[0]).not.toHaveProperty('rawFingerprint');
     expect(json.images[0]).not.toHaveProperty('shape');
     expect(json.images[0]).not.toHaveProperty('edgeMapDataUrl');

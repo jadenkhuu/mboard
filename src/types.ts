@@ -48,24 +48,16 @@ export interface ShapeCharacter {
 }
 
 export interface ImageProfile {
+  inputId: string;                     // internal: links back to ImageInput.id, not serialized
   filename: string;                    // NN-<slug>.<ext>
   category: PresetCategory | null;     // verbatim from ImageInput.category
   description: string | null;          // verbatim from ImageInput.description
   edgeMapFilename: string;             // NN-<slug>-edges.png
   edgeMapDataUrl: string;              // PNG dataURL
-  colors: string[];                    // top 2-3 hex codes for this image
+  colors: string[];                    // up to 5 hex codes, most prominent first
   feel: string;                        // e.g. "light, organic"
   rawFingerprint: RawFingerprint;      // internal, not serialized to output
   shape: ShapeCharacter;               // internal
-}
-
-// A candidate color shown in the review step, paired with the images it came from.
-export interface ColorCandidate {
-  hex: string;                              // representative hex (first occurrence wins after dedupe)
-  sources: Array<{
-    filename: string;                       // matches ImageProfile.filename / sourceBlobs key
-    actualHex: string;                      // the per-image extracted hex (close but maybe not identical)
-  }>;
 }
 
 export interface MoodboardPalette {

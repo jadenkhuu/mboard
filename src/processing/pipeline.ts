@@ -1,4 +1,4 @@
-import type { ColorCandidate, ImageInput, ImageProfile, Moodboard } from '../types';
+import type { ImageInput, ImageProfile, Moodboard } from '../types';
 import { PRESET_CATEGORY_DISPLAY } from '../types';
 import { fileToCanvas, canvasToImageData } from './canvas';
 import { extractPalette, assignRoles } from './palette';
@@ -26,11 +26,10 @@ export interface ProcessedImagesResult {
   profiles: ImageProfile[];
   sourceBlobs: Map<string, Blob>;
   failures: { input: ImageInput; error: string }[];
-  candidateColors: ColorCandidate[];   // deduped union of per-image palettes, each linked to its source images
 }
 
 // Phase 1: image-by-image processing. Stops short of building the final
-// Moodboard so the user can review the candidate color palette first.
+// Moodboard so the user can review and curate the per-image palettes first.
 export async function processImages(inputs: ImageInput[]): Promise<ProcessedImagesResult> {
   const profiles: ImageProfile[] = [];
   const sourceBlobs = new Map<string, Blob>();
@@ -53,6 +52,7 @@ export async function processImages(inputs: ImageInput[]): Promise<ProcessedImag
       const edgeName = edgeMapFilename(usableIndex, slugSource);
 
       profiles.push({
+        inputId: input.id,
         filename,
         category: input.category,
         description: input.description,
@@ -74,37 +74,40 @@ export async function processImages(inputs: ImageInput[]): Promise<ProcessedImag
     throw new Error('No images could be processed.');
   }
 
-  // Per-image colors are already sorted by cluster size (most prominent first).
-  // Walking the flattened list in image-then-prominence order means the first
-  // unique color from image 1 wins over duplicates from later images, which
-  // gives a sensible prominence ordering without per-color weighting.
-  const candidateColors = buildCandidates(profiles);
-
-  return { profiles, sourceBlobs, failures, candidateColors };
+  return { profiles, sourceBlobs, failures };
 }
 
-// Phase 2: build the final Moodboard from the user-curated palette.
-// `selectedCandidates` are the candidate colors the user kept; their
-// representative hexes become palette.all and feed assignRoles. Per-image
-// `colors` arrays are filtered to the underlying source hexes that belong
-// to selected candidates (so near-duplicates in per-image extractions stay
-// linked to the right candidate).
+// Phase 2: build the final Moodboard from the user's category, description,
+// and color choices captured in step 2.
+//
+// `latestInputs` are passed back in so we apply any edits the user made to
+// category/description after processing (the original profiles snapshot
+// those at processing time).
+//
+// `selectedHexes` is the set of per-image extracted hex strings the user kept
+// in the per-image swatch toggles. We filter every profile's `colors` array
+// to this set, then build the unified palette by deduping across all kept
+// colors in image-then-prominence order.
 export function finalizeMoodboard(
   profiles: ImageProfile[],
+  latestInputs: ImageInput[],
   brief: string,
-  selectedCandidates: ColorCandidate[],
+  selectedHexes: Set<string>,
 ): Moodboard {
-  const keptPerImageHexes = new Set<string>();
-  for (const cand of selectedCandidates) {
-    for (const src of cand.sources) keptPerImageHexes.add(src.actualHex);
-  }
+  const inputsById = new Map(latestInputs.map(i => [i.id, i]));
 
-  const filteredProfiles: ImageProfile[] = profiles.map(p => ({
-    ...p,
-    colors: p.colors.filter(c => keptPerImageHexes.has(c)),
-  }));
+  const filteredProfiles: ImageProfile[] = profiles.map(p => {
+    const latest = inputsById.get(p.inputId);
+    return {
+      ...p,
+      category: latest?.category ?? p.category,
+      description: latest?.description ?? p.description,
+      colors: p.colors.filter(c => selectedHexes.has(c)),
+    };
+  });
 
-  const palette = assignRoles(selectedCandidates.map(c => c.hex));
+  const dedupedRepresentatives = dedupeHexes(filteredProfiles.flatMap(p => p.colors));
+  const palette = assignRoles(dedupedRepresentatives);
   const vibe = synthesizeVibe(filteredProfiles);
 
   return {
@@ -117,21 +120,13 @@ export function finalizeMoodboard(
   };
 }
 
-// Walk every per-image color in prominence order and either start a new
-// candidate or attach to an existing one (within DEDUPE_DISTANCE). The
-// first representative wins; later near-duplicates are recorded as
-// additional sources of the same candidate so the UI can show the user
-// which images each color came from.
-function buildCandidates(profiles: ImageProfile[]): ColorCandidate[] {
-  const out: ColorCandidate[] = [];
-  for (const profile of profiles) {
-    for (const hex of profile.colors) {
-      const match = out.find(c => colorDistance(c.hex, hex) < DEDUPE_DISTANCE);
-      if (match) {
-        match.sources.push({ filename: profile.filename, actualHex: hex });
-      } else {
-        out.push({ hex, sources: [{ filename: profile.filename, actualHex: hex }] });
-      }
+// Walk in order, keeping each color that isn't close to one already kept.
+// Preserves prominence order (caller passes the flattened image-then-color list).
+function dedupeHexes(hexes: string[]): string[] {
+  const out: string[] = [];
+  for (const hex of hexes) {
+    if (!out.some(existing => colorDistance(existing, hex) < DEDUPE_DISTANCE)) {
+      out.push(hex);
     }
   }
   return out;

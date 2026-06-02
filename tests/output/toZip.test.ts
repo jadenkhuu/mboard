@@ -14,6 +14,7 @@ const mb: Moodboard = {
   vibe: { temperature:'neutral', tone:'mid, balanced', shape_language:'mixed', visual_density:'moderate', descriptors:['neutral'] },
   images: [
     {
+      inputId: 'test-1',
       filename: '01-brand-logo.png',
       category: null,
       description: 'Brand logo',

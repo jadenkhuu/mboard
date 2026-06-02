@@ -18,6 +18,7 @@ const fixture: Moodboard = {
   },
   images: [
     {
+      inputId: 'test-1',
       filename: '01-brand-logo.jpg',
       category: 'brand-logo',
       description: 'Primary brand logo, navy wordmark on cream',
