@@ -42,6 +42,10 @@ export function edgeMapToDataUrl(src: ImageData): string {
   canvas.width = edges.width;
   canvas.height = edges.height;
   const ctx = canvas.getContext('2d')!;
-  ctx.putImageData(edges, 0, 0);
+  // putImageData in a real browser requires an actual ImageData instance, not
+  // the plain {data,width,height,colorSpace} struct that computeEdgeImageData
+  // returns (which jsdom tolerates). Wrap the bytes in a real ImageData here.
+  const real = new ImageData(edges.data, edges.width, edges.height);
+  ctx.putImageData(real, 0, 0);
   return canvas.toDataURL('image/png');
 }
