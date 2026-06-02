@@ -101,7 +101,24 @@ export default function App() {
               currentCount={images.length}
             />
             {images.length > 0 && (
-              <p className="text-xs text-inkMuted">{images.length} image{images.length === 1 ? '' : 's'} added</p>
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs text-inkMuted">{images.length} image{images.length === 1 ? '' : 's'} added</p>
+                </div>
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {images.map(img => (
+                    <div key={img.id} className="relative aspect-square rounded-lg overflow-hidden bg-border group">
+                      <img src={img.previewUrl} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(img.id)}
+                        aria-label="Remove image"
+                        className="absolute top-1 right-1 bg-ink/80 text-paper rounded-full w-6 h-6 text-xs leading-none hover:bg-ink opacity-0 group-hover:opacity-100 transition-opacity"
+                      >✕</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
             {rejected.length > 0 && (
               <ul className="text-xs text-accentTo space-y-1">
@@ -111,7 +128,14 @@ export default function App() {
               </ul>
             )}
             <BriefInput value={brief} onChange={setBrief} />
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-inkMuted">
+                {images.length === 0
+                  ? 'Add at least one image to continue.'
+                  : brief.trim().length < BRIEF_MIN_LENGTH
+                  ? `Write a brief (${BRIEF_MIN_LENGTH - brief.trim().length} more character${BRIEF_MIN_LENGTH - brief.trim().length === 1 ? '' : 's'}) to continue.`
+                  : 'Ready to continue.'}
+              </p>
               <Button onClick={() => setStep('tag')} disabled={!canContinueFromDrop}>Continue →</Button>
             </div>
           </section>
