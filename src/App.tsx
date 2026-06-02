@@ -30,6 +30,7 @@ export default function App() {
         id: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
+        category: null,
         description: null,
       })),
     ]);
@@ -142,8 +143,8 @@ export default function App() {
         {step === 'tag' && (
           <section className="bg-paper rounded-2xl shadow-soft border border-border p-6 md:p-8 space-y-5">
             <div>
-              <h2 className="text-base font-semibold">Describe your images</h2>
-              <p className="text-xs text-inkMuted">Optional — a short description for each helps the downstream AI use them correctly.</p>
+              <h2 className="text-base font-semibold">Tag and describe your images</h2>
+              <p className="text-xs text-inkMuted">Both fields are optional. Category gives the AI a quick structured signal; description adds context in your own words.</p>
             </div>
             <TagGrid images={images} onUpdate={updateImage} onRemove={removeImage} />
             {error && <p className="text-xs text-accentTo">⚠ {error}</p>}

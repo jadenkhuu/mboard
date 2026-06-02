@@ -1,4 +1,5 @@
 import type { ImageInput, ImageProfile, Moodboard } from '../types';
+import { PRESET_CATEGORY_DISPLAY } from '../types';
 import { fileToCanvas, canvasToImageData } from './canvas';
 import { extractPalette, assignRoles } from './palette';
 import { computeFingerprint } from './fingerprint';
@@ -40,11 +41,14 @@ export async function runPipeline(inputs: ImageInput[], brief: string): Promise<
       const edgeUrl = edgeMapToDataUrl(imageData);
 
       const ext = extOf(input.file);
-      const filename = sourceFilename(usableIndex, input.description, ext);
-      const edgeName = edgeMapFilename(usableIndex, input.description);
+      // Slug prefers a free-text description, falls back to the category display name, then 'image'.
+      const slugSource = input.description ?? (input.category ? PRESET_CATEGORY_DISPLAY[input.category] : null);
+      const filename = sourceFilename(usableIndex, slugSource, ext);
+      const edgeName = edgeMapFilename(usableIndex, slugSource);
 
       profiles.push({
         filename,
+        category: input.category,
         description: input.description,
         edgeMapFilename: edgeName,
         edgeMapDataUrl: edgeUrl,

@@ -24,6 +24,7 @@ const fixture: Moodboard = {
   images: [
     {
       filename: '01-brand-logo.jpg',
+      category: 'brand-logo',
       description: 'Primary brand logo, navy wordmark on cream',
       edgeMapFilename: '01-brand-logo-edges.png',
       edgeMapDataUrl: 'data:image/png;base64,xxx',
@@ -48,12 +49,14 @@ describe('toJson', () => {
     expect(json.brief).toBe(fixture.brief);
     expect(json.palette.primary).toBe('#8a6d52');
     expect(json.images[0].description).toBe('Primary brand logo, navy wordmark on cream');
+    expect(json.images[0].category).toBe('brand-logo');
     expect(json.images[0].edge_map).toBe('01-brand-logo-edges.png');
     expect(json.images[0].colors).toEqual(['#8a6d52', '#fef9f3']);
   });
-  it('passes null description through', () => {
-    const mb: Moodboard = { ...fixture, images: [{ ...fixture.images[0], description: null }] };
+  it('passes null category and description through', () => {
+    const mb: Moodboard = { ...fixture, images: [{ ...fixture.images[0], category: null, description: null }] };
     const json = JSON.parse(toJson(mb));
+    expect(json.images[0].category).toBeNull();
     expect(json.images[0].description).toBeNull();
   });
 });

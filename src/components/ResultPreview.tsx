@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { saveAs } from 'file-saver';
 import Button from './ui/Button';
 import type { Moodboard } from '../types';
+import { PRESET_CATEGORY_DISPLAY } from '../types';
 import { toMarkdown } from '../output/toMarkdown';
 import { toJson } from '../output/toJson';
 import { toZip } from '../output/toZip';
@@ -59,8 +60,13 @@ export default function ResultPreview({ moodboard, sourceBlobs, failures, onBack
                   {url && <img src={url} alt={img.description ?? ''} className="w-full h-full object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
+                  {img.category && (
+                    <span className="inline-block text-[10px] font-medium bg-border text-inkLabel rounded-full px-2 py-0.5 mb-1">
+                      {PRESET_CATEGORY_DISPLAY[img.category]}
+                    </span>
+                  )}
                   <div className="text-xs text-ink leading-snug">
-                    {img.description ?? <span className="text-inkMuted italic">No description</span>}
+                    {img.description ?? (!img.category && <span className="text-inkMuted italic">No description</span>)}
                   </div>
                   <div className="text-xs text-inkMuted mt-0.5">{img.feel} feel</div>
                 </div>

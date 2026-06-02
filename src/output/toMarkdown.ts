@@ -1,4 +1,5 @@
 import type { Moodboard } from '../types';
+import { PRESET_CATEGORY_DISPLAY } from '../types';
 
 export function toMarkdown(mb: Moodboard): string {
   const lines: string[] = [];
@@ -23,8 +24,13 @@ export function toMarkdown(mb: Moodboard): string {
 
   lines.push('## Source images', '');
   for (const img of mb.images) {
-    const descText = img.description ?? '(no description)';
-    lines.push(`### ${img.filename} — ${descText}`);
+    const categoryText = img.category ? PRESET_CATEGORY_DISPLAY[img.category] : null;
+    const heading =
+      categoryText && img.description ? `${categoryText}: ${img.description}` :
+      categoryText ? categoryText :
+      img.description ? img.description :
+      '(no label)';
+    lines.push(`### ${img.filename} — ${heading}`);
     const colorTicks = img.colors.map(c => `\`${c}\``).join(' ');
     lines.push(`${img.feel} feel · key colors ${colorTicks} · edge map: \`${img.edgeMapFilename}\``);
     lines.push('');

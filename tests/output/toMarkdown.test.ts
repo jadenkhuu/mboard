@@ -19,6 +19,7 @@ const fixture: Moodboard = {
   images: [
     {
       filename: '01-brand-logo.jpg',
+      category: 'brand-logo',
       description: 'Primary brand logo, navy wordmark on cream',
       edgeMapFilename: '01-brand-logo-edges.png', edgeMapDataUrl: '',
       colors: ['#8a6d52', '#fef9f3'], feel: 'mid-light, organic',
@@ -38,13 +39,24 @@ describe('toMarkdown', () => {
     expect(md).toContain('## Palette');
     expect(md).toContain('**Primary:** `#8a6d52`');
     expect(md).toContain('## Source images');
-    expect(md).toContain('### 01-brand-logo.jpg — Primary brand logo, navy wordmark on cream');
+    expect(md).toContain('### 01-brand-logo.jpg — Brand logo: Primary brand logo, navy wordmark on cream');
     expect(md).toContain('mid-light, organic');
     expect(md).toContain('`#8a6d52`');
   });
-  it('handles images without a description', () => {
+  it('shows just the category when description is null', () => {
     const mb: Moodboard = { ...fixture, images: [{ ...fixture.images[0], description: null }] };
     const md = toMarkdown(mb);
-    expect(md).toContain('### 01-brand-logo.jpg — (no description)');
+    expect(md).toContain('### 01-brand-logo.jpg — Brand logo');
+    expect(md).not.toContain(': null');
+  });
+  it('shows just the description when category is null', () => {
+    const mb: Moodboard = { ...fixture, images: [{ ...fixture.images[0], category: null }] };
+    const md = toMarkdown(mb);
+    expect(md).toContain('### 01-brand-logo.jpg — Primary brand logo, navy wordmark on cream');
+  });
+  it('falls back to (no label) when both are null', () => {
+    const mb: Moodboard = { ...fixture, images: [{ ...fixture.images[0], category: null, description: null }] };
+    const md = toMarkdown(mb);
+    expect(md).toContain('### 01-brand-logo.jpg — (no label)');
   });
 });
