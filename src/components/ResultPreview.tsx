@@ -54,15 +54,17 @@ export default function ResultPreview({ moodboard, sourceBlobs, failures, onBack
           {moodboard.images.map(img => {
             const url = imageUrls.get(img.filename) ?? '';
             return (
-              <li key={img.filename} className="flex items-center gap-3 bg-white border border-border rounded-xl p-2">
+              <li key={img.filename} className="flex items-start gap-3 bg-white border border-border rounded-xl p-2">
                 <div className="w-14 h-14 rounded-lg bg-border overflow-hidden flex-shrink-0">
-                  {url && <img src={url} alt={img.label ?? ''} className="w-full h-full object-cover" />}
+                  {url && <img src={url} alt={img.description ?? ''} className="w-full h-full object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-medium text-ink truncate">{img.label ?? '(no label)'}</div>
-                  <div className="text-xs text-inkMuted">{img.feel} feel</div>
+                  <div className="text-xs text-ink leading-snug">
+                    {img.description ?? <span className="text-inkMuted italic">No description</span>}
+                  </div>
+                  <div className="text-xs text-inkMuted mt-0.5">{img.feel} feel</div>
                 </div>
-                <div className="flex gap-1 flex-shrink-0">
+                <div className="flex gap-1 flex-shrink-0 pt-1">
                   {img.colors.map(c => (
                     <div key={c} className="w-4 h-4 rounded" style={{ background: c }} title={c} />
                   ))}

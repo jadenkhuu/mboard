@@ -4,36 +4,11 @@
 // Serialization of Moodboard → JSON is handled explicitly in src/output/toJson.ts,
 // which projects ImageProfile down to its public subset (omits rawFingerprint, shape, edgeMapDataUrl).
 
-export type PresetLabel =
-  | 'brand-logo'
-  | 'color-palette-source'
-  | 'typography-sample'
-  | 'design-style-reference'
-  | 'subject-product-photo'
-  | 'layout-reference'
-  | 'texture-pattern'
-  | 'inspiration-general-vibe';
-
-export const PRESET_LABEL_DISPLAY: Record<PresetLabel, string> = {
-  'brand-logo': 'Brand logo',
-  'color-palette-source': 'Color palette source',
-  'typography-sample': 'Typography sample',
-  'design-style-reference': 'Design style reference',
-  'subject-product-photo': 'Subject / product photo',
-  'layout-reference': 'Layout reference',
-  'texture-pattern': 'Texture / pattern',
-  'inspiration-general-vibe': 'Inspiration / general vibe',
-};
-
-export type LabelSource = 'preset' | 'custom' | 'none';
-
 export interface ImageInput {
-  id: string;              // crypto.randomUUID()
+  id: string;                      // crypto.randomUUID()
   file: File;
-  previewUrl: string;      // URL.createObjectURL — revoke on remove
-  label: string | null;    // human-readable: preset display name or user text
-  labelKey: PresetLabel | null;
-  labelSource: LabelSource;
+  previewUrl: string;              // URL.createObjectURL — revoke on remove
+  description: string | null;      // user-typed short description (free text)
 }
 
 export interface RawFingerprint {
@@ -52,8 +27,7 @@ export interface ShapeCharacter {
 
 export interface ImageProfile {
   filename: string;                // NN-<slug>.<ext>
-  label: string | null;
-  labelSource: LabelSource;
+  description: string | null;      // verbatim from ImageInput.description
   edgeMapFilename: string;         // NN-<slug>-edges.png
   edgeMapDataUrl: string;          // PNG dataURL
   colors: string[];                // top 2-3 hex codes for this image

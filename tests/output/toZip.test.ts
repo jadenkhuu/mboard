@@ -15,8 +15,7 @@ const mb: Moodboard = {
   images: [
     {
       filename: '01-brand-logo.png',
-      label: 'Brand logo',
-      labelSource: 'preset',
+      description: 'Brand logo',
       edgeMapFilename: '01-brand-logo-edges.png',
       edgeMapDataUrl: TINY_PNG,
       colors: ['#000'], feel: 'mid, mixed',

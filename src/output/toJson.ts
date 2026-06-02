@@ -9,8 +9,7 @@ export function toJson(mb: Moodboard): string {
     vibe: mb.vibe,
     images: mb.images.map(img => ({
       filename: img.filename,
-      label: img.label,
-      label_source: img.labelSource,
+      description: img.description,
       edge_map: img.edgeMapFilename,
       colors: img.colors,
       feel: img.feel,

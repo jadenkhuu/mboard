@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { slugify, sourceFilename, edgeMapFilename } from '../../src/output/filenames';
+import { slugify, sourceFilename, edgeMapFilename, descriptionToSlug } from '../../src/output/filenames';
 
 describe('slugify', () => {
   it('kebab-cases simple labels', () => {
@@ -15,12 +15,28 @@ describe('slugify', () => {
   });
 });
 
+describe('descriptionToSlug', () => {
+  it('uses the first few words of a longer description', () => {
+    expect(descriptionToSlug('Primary brand logo, navy on cream, used in hero')).toBe('primary-brand-logo-navy-on');
+  });
+  it('passes through short descriptions unchanged', () => {
+    expect(descriptionToSlug('Brand logo')).toBe('brand-logo');
+  });
+  it('falls back to "image" when null', () => {
+    expect(descriptionToSlug(null)).toBe('image');
+  });
+});
+
 describe('sourceFilename', () => {
   it('produces NN-<slug>.<ext>', () => {
     expect(sourceFilename(1, 'Brand logo', 'png')).toBe('01-brand-logo.png');
     expect(sourceFilename(10, 'Hero', 'jpg')).toBe('10-hero.jpg');
   });
-  it('uses "image" for unlabeled', () => {
+  it('truncates long descriptions to the first 5 words', () => {
+    expect(sourceFilename(2, 'Primary brand logo on cream background', 'png'))
+      .toBe('02-primary-brand-logo-on-cream.png');
+  });
+  it('uses "image" for null description', () => {
     expect(sourceFilename(3, null, 'jpg')).toBe('03-image.jpg');
   });
 });

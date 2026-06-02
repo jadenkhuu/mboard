@@ -23,8 +23,8 @@ export function toMarkdown(mb: Moodboard): string {
 
   lines.push('## Source images', '');
   for (const img of mb.images) {
-    const labelText = img.label ?? '(no label)';
-    lines.push(`### ${img.filename} — ${labelText}`);
+    const descText = img.description ?? '(no description)';
+    lines.push(`### ${img.filename} — ${descText}`);
     const colorTicks = img.colors.map(c => `\`${c}\``).join(' ');
     lines.push(`${img.feel} feel · key colors ${colorTicks} · edge map: \`${img.edgeMapFilename}\``);
     lines.push('');

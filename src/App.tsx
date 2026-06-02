@@ -30,9 +30,7 @@ export default function App() {
         id: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
-        label: null,
-        labelKey: null,
-        labelSource: 'none' as const,
+        description: null,
       })),
     ]);
   }, []);
@@ -144,8 +142,8 @@ export default function App() {
         {step === 'tag' && (
           <section className="bg-paper rounded-2xl shadow-soft border border-border p-6 md:p-8 space-y-5">
             <div>
-              <h2 className="text-base font-semibold">Label your images</h2>
-              <p className="text-xs text-inkMuted">Optional — helps the downstream AI understand each asset's role.</p>
+              <h2 className="text-base font-semibold">Describe your images</h2>
+              <p className="text-xs text-inkMuted">Optional — a short description for each helps the downstream AI use them correctly.</p>
             </div>
             <TagGrid images={images} onUpdate={updateImage} onRemove={removeImage} />
             {error && <p className="text-xs text-accentTo">⚠ {error}</p>}

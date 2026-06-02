@@ -19,7 +19,7 @@ const fixture: Moodboard = {
   images: [
     {
       filename: '01-brand-logo.jpg',
-      label: 'Brand logo', labelSource: 'preset',
+      description: 'Primary brand logo, navy wordmark on cream',
       edgeMapFilename: '01-brand-logo-edges.png', edgeMapDataUrl: '',
       colors: ['#8a6d52', '#fef9f3'], feel: 'mid-light, organic',
       rawFingerprint: { brightness: 0.7, contrast: 0.5, saturation: 0.3, colorTemperature: 0.6, edgeDensity: 0.2, complexity: 0.3 },
@@ -38,13 +38,13 @@ describe('toMarkdown', () => {
     expect(md).toContain('## Palette');
     expect(md).toContain('**Primary:** `#8a6d52`');
     expect(md).toContain('## Source images');
-    expect(md).toContain('### 01-brand-logo.jpg — Brand logo');
+    expect(md).toContain('### 01-brand-logo.jpg — Primary brand logo, navy wordmark on cream');
     expect(md).toContain('mid-light, organic');
     expect(md).toContain('`#8a6d52`');
   });
-  it('handles unlabeled images', () => {
-    const mb: Moodboard = { ...fixture, images: [{ ...fixture.images[0], label: null, labelSource: 'none' }] };
+  it('handles images without a description', () => {
+    const mb: Moodboard = { ...fixture, images: [{ ...fixture.images[0], description: null }] };
     const md = toMarkdown(mb);
-    expect(md).toContain('### 01-brand-logo.jpg — (no label)');
+    expect(md).toContain('### 01-brand-logo.jpg — (no description)');
   });
 });

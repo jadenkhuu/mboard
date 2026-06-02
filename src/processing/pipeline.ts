@@ -40,13 +40,12 @@ export async function runPipeline(inputs: ImageInput[], brief: string): Promise<
       const edgeUrl = edgeMapToDataUrl(imageData);
 
       const ext = extOf(input.file);
-      const filename = sourceFilename(usableIndex, input.label, ext);
-      const edgeName = edgeMapFilename(usableIndex, input.label);
+      const filename = sourceFilename(usableIndex, input.description, ext);
+      const edgeName = edgeMapFilename(usableIndex, input.description);
 
       profiles.push({
         filename,
-        label: input.label,
-        labelSource: input.labelSource,
+        description: input.description,
         edgeMapFilename: edgeName,
         edgeMapDataUrl: edgeUrl,
         colors: palette.slice(0, 3),
