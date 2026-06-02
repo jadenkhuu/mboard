@@ -1,3 +1,9 @@
+// Naming convention:
+//   - camelCase fields are internal (in-memory shape, never serialized as-is)
+//   - snake_case fields appear verbatim in moodboard.json output
+// Serialization of Moodboard → JSON is handled explicitly in src/output/toJson.ts,
+// which projects ImageProfile down to its public subset (omits rawFingerprint, shape, edgeMapDataUrl).
+
 export type PresetLabel =
   | 'brand-logo'
   | 'color-palette-source'
