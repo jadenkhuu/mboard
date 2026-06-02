@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import DropZone, { type RejectedFile } from './components/DropZone';
-import BriefInput, { BRIEF_MIN_LENGTH } from './components/BriefInput';
+import BriefInput from './components/BriefInput';
 import TagGrid from './components/TagGrid';
 import ColorReview from './components/ColorReview';
 import ResultPreview from './components/ResultPreview';
@@ -60,7 +60,7 @@ export default function App() {
     setImages(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i));
   }, []);
 
-  const canContinueFromDrop = images.length > 0 && brief.trim().length >= BRIEF_MIN_LENGTH;
+  const canContinueFromDrop = images.length > 0;
 
   async function processAndAdvance() {
     setStep('processing');
@@ -175,11 +175,7 @@ export default function App() {
             <BriefInput value={brief} onChange={setBrief} />
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs text-inkMuted">
-                {images.length === 0
-                  ? 'Add at least one image to continue.'
-                  : brief.trim().length < BRIEF_MIN_LENGTH
-                  ? `Write a brief (${BRIEF_MIN_LENGTH - brief.trim().length} more character${BRIEF_MIN_LENGTH - brief.trim().length === 1 ? '' : 's'}) to continue.`
-                  : 'Ready to continue.'}
+                {images.length === 0 ? 'Add at least one image to continue.' : 'Ready to continue.'}
               </p>
               <Button onClick={() => setStep('tag')} disabled={!canContinueFromDrop}>Continue →</Button>
             </div>
