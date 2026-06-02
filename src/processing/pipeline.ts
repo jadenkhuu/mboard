@@ -8,6 +8,9 @@ import { edgeMapToDataUrl } from './edgeMap';
 import { synthesizeVibe, describePerImageFeel } from './synthesize';
 import { sourceFilename, edgeMapFilename } from '../output/filenames';
 
+const COLORS_PER_IMAGE = 5;
+const MAX_CANDIDATE_COLORS = 12;
+
 function extOf(file: File): string {
   const fromName = file.name.split('.').pop()?.toLowerCase();
   if (fromName && /^(png|jpg|jpeg|webp)$/.test(fromName)) {
@@ -19,23 +22,26 @@ function extOf(file: File): string {
   return 'png';
 }
 
-export interface PipelineResult {
-  moodboard: Moodboard;
-  sourceBlobs: Map<string, Blob>; // filename -> original file blob
+export interface ProcessedImagesResult {
+  profiles: ImageProfile[];
+  sourceBlobs: Map<string, Blob>;
   failures: { input: ImageInput; error: string }[];
+  candidateColors: string[];   // deduped union of per-image palettes
 }
 
-export async function runPipeline(inputs: ImageInput[], brief: string): Promise<PipelineResult> {
+// Phase 1: image-by-image processing. Stops short of building the final
+// Moodboard so the user can review the candidate color palette first.
+export async function processImages(inputs: ImageInput[]): Promise<ProcessedImagesResult> {
   const profiles: ImageProfile[] = [];
   const sourceBlobs = new Map<string, Blob>();
-  const failures: PipelineResult['failures'] = [];
+  const failures: ProcessedImagesResult['failures'] = [];
 
   let usableIndex = 1;
   for (const input of inputs) {
     try {
       const canvas = await fileToCanvas(input.file);
       const imageData = canvasToImageData(canvas);
-      const palette = extractPalette(imageData, 5);
+      const palette = extractPalette(imageData, COLORS_PER_IMAGE);
       const fingerprint = computeFingerprint(imageData);
       const shape = computeShapeCharacter(imageData);
       const edgeUrl = edgeMapToDataUrl(imageData);
@@ -52,7 +58,7 @@ export async function runPipeline(inputs: ImageInput[], brief: string): Promise<
         description: input.description,
         edgeMapFilename: edgeName,
         edgeMapDataUrl: edgeUrl,
-        colors: palette.slice(0, 3),
+        colors: palette,
         feel: describePerImageFeel(fingerprint, shape),
         rawFingerprint: fingerprint,
         shape,
@@ -68,21 +74,40 @@ export async function runPipeline(inputs: ImageInput[], brief: string): Promise<
     throw new Error('No images could be processed.');
   }
 
-  // Merge palette: combine top colors from each image, dedupe by similarity, take top 5.
-  const merged = dedupePalette(profiles.flatMap(p => p.colors), 5);
-  const palette = assignRoles(merged);
-  const vibe = synthesizeVibe(profiles);
+  const candidateColors = dedupePalette(
+    profiles.flatMap(p => p.colors),
+    MAX_CANDIDATE_COLORS,
+  );
 
-  const moodboard: Moodboard = {
+  return { profiles, sourceBlobs, failures, candidateColors };
+}
+
+// Phase 2: build the final Moodboard from the user-curated palette.
+// `selectedColors` are the colors the user kept; they become palette.all
+// and feed assignRoles. Per-image `colors` arrays are filtered to the
+// selected set so output reflects only what the user wants.
+export function finalizeMoodboard(
+  profiles: ImageProfile[],
+  brief: string,
+  selectedColors: string[],
+): Moodboard {
+  const selectedSet = new Set(selectedColors);
+  const filteredProfiles: ImageProfile[] = profiles.map(p => ({
+    ...p,
+    colors: p.colors.filter(c => selectedSet.has(c)),
+  }));
+
+  const palette = assignRoles(selectedColors);
+  const vibe = synthesizeVibe(filteredProfiles);
+
+  return {
     version: '1',
     generated_at: new Date().toISOString(),
     brief,
     palette,
     vibe,
-    images: profiles,
+    images: filteredProfiles,
   };
-
-  return { moodboard, sourceBlobs, failures };
 }
 
 function dedupePalette(hexes: string[], n: number): string[] {
