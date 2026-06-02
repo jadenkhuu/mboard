@@ -9,7 +9,7 @@ import { synthesizeVibe, describePerImageFeel } from './synthesize';
 import { sourceFilename, edgeMapFilename } from '../output/filenames';
 
 const COLORS_PER_IMAGE = 5;
-const MAX_CANDIDATE_COLORS = 12;
+const DEDUPE_DISTANCE = 28;
 
 function extOf(file: File): string {
   const fromName = file.name.split('.').pop()?.toLowerCase();
@@ -74,10 +74,11 @@ export async function processImages(inputs: ImageInput[]): Promise<ProcessedImag
     throw new Error('No images could be processed.');
   }
 
-  const candidateColors = dedupePalette(
-    profiles.flatMap(p => p.colors),
-    MAX_CANDIDATE_COLORS,
-  );
+  // Per-image colors are already sorted by cluster size (most prominent first).
+  // Walking the flattened list in image-then-prominence order means the first
+  // unique color from image 1 wins over duplicates from later images, which
+  // gives a sensible prominence ordering without per-color weighting.
+  const candidateColors = dedupeColors(profiles.flatMap(p => p.colors));
 
   return { profiles, sourceBlobs, failures, candidateColors };
 }
@@ -110,20 +111,16 @@ export function finalizeMoodboard(
   };
 }
 
-function dedupePalette(hexes: string[], n: number): string[] {
+// Walks the list in order, keeping any color that isn't too close to one
+// already kept. Preserves the prominence ordering of the input.
+function dedupeColors(hexes: string[]): string[] {
   const out: string[] = [];
   for (const hex of hexes) {
-    if (!out.some(existing => colorDistance(existing, hex) < 28)) {
+    if (!out.some(existing => colorDistance(existing, hex) < DEDUPE_DISTANCE)) {
       out.push(hex);
     }
-    if (out.length >= n) break;
   }
-  // Pad with the originals if we ended up with fewer than n.
-  for (const hex of hexes) {
-    if (out.length >= n) break;
-    if (!out.includes(hex)) out.push(hex);
-  }
-  return out.slice(0, n);
+  return out;
 }
 
 function colorDistance(a: string, b: string): number {
