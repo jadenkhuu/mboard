@@ -5,7 +5,7 @@ import TagGrid from './components/TagGrid';
 import ColorReview from './components/ColorReview';
 import ResultPreview from './components/ResultPreview';
 import Button from './components/ui/Button';
-import type { ImageInput, ImageProfile, Moodboard } from './types';
+import type { ColorCandidate, ImageInput, ImageProfile, Moodboard } from './types';
 import { processImages, finalizeMoodboard } from './processing/pipeline';
 
 type Step = 'drop' | 'tag' | 'processing' | 'colors' | 'result';
@@ -16,7 +16,7 @@ interface ProcessedState {
   profiles: ImageProfile[];
   sourceBlobs: Map<string, Blob>;
   failures: number;
-  candidateColors: string[];
+  candidateColors: ColorCandidate[];
 }
 
 interface ResultState {
@@ -68,7 +68,7 @@ export default function App() {
     try {
       const { profiles, sourceBlobs, failures, candidateColors } = await processImages(images);
       setProcessed({ profiles, sourceBlobs, failures: failures.length, candidateColors });
-      setSelectedColors(new Set(candidateColors));
+      setSelectedColors(new Set(candidateColors.map(c => c.hex)));
       setStep('colors');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -81,7 +81,7 @@ export default function App() {
     const moodboard = finalizeMoodboard(
       processed.profiles,
       brief.trim(),
-      processed.candidateColors.filter(c => selectedColors.has(c)),
+      processed.candidateColors.filter(c => selectedColors.has(c.hex)),
     );
     setResult({
       moodboard,
@@ -216,9 +216,10 @@ export default function App() {
             </div>
             <ColorReview
               candidates={processed.candidateColors}
+              sourceBlobs={processed.sourceBlobs}
               selected={selectedColors}
               onToggle={toggleColor}
-              onAll={() => setSelectedColors(new Set(processed.candidateColors))}
+              onAll={() => setSelectedColors(new Set(processed.candidateColors.map(c => c.hex)))}
               onNone={() => setSelectedColors(new Set())}
             />
             <div className="flex items-center justify-between gap-3">

@@ -59,6 +59,15 @@ export interface ImageProfile {
   shape: ShapeCharacter;               // internal
 }
 
+// A candidate color shown in the review step, paired with the images it came from.
+export interface ColorCandidate {
+  hex: string;                              // representative hex (first occurrence wins after dedupe)
+  sources: Array<{
+    filename: string;                       // matches ImageProfile.filename / sourceBlobs key
+    actualHex: string;                      // the per-image extracted hex (close but maybe not identical)
+  }>;
+}
+
 export interface MoodboardPalette {
   primary: string;
   secondary: string;
